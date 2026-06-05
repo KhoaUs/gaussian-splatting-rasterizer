@@ -2,7 +2,7 @@
 
 CSC14116 — Applied Parallel Programming, Part 2 group project (Custom Topic).
 
-**Team:** _(điền tên nhóm)_ — Member A (ID), Member B (ID), Member C (ID)
+**Team:** LTSS — Võ Hùng Khoa (22127202), Nguyễn Đăng Nhân (22127302), Chu Thuý Quỳnh (22127359)
 
 **One line:** Tile-based 3DGS rasterizer viết từ đầu bằng Numba CUDA + CuPy — cảnh thật 741.883 Gaussian @800×800 render từ 38.3 s (CPU) xuống 39–42 ms end-to-end (~24 fps, ×930) trên Tesla T4 free-tier, PSNR 68.6 dB so với CPU reference.
 
