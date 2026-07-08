@@ -16,9 +16,15 @@ from gpu_v3 import render_gpu_v3 as render_v3, HAS_CUPY
 from gpu_v4 import render_gpu_v4 as render_v4
 from gpu_v5 import GPUScene, render_gpu_v5 as render_v5
 
-URL = ("https://huggingface.co/datasets/Voxel51/gaussian_splatting/resolve/main/"
-       "FO_dataset/train/point_cloud/iteration_7000/point_cloud.ply")
-PATH = "train_iter7000.ply"
+# Chon canh qua env SCENE (mac dinh train). truck/playroom/drjohnson nang hon nhung de nhan dien hon.
+_BASE = "https://huggingface.co/datasets/Voxel51/gaussian_splatting/resolve/main/FO_dataset"
+# ITER=7000 (nhe, hoi mo — du cho benchmark) | ITER=30000 (sac net, nang hon ~1.3-2x — cho demo)
+ITER = os.environ.get("ITER", "7000")
+SCENES = ["train", "truck", "playroom", "drjohnson"]
+SCENE = os.environ.get("SCENE", "train")
+assert SCENE in SCENES and ITER in ("7000", "30000")
+URL = f"{_BASE}/{SCENE}/point_cloud/iteration_{ITER}/point_cloud.ply"
+PATH = f"{SCENE}_iter{ITER}.ply"
 BG = (0.0, 0.0, 0.0)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 os.makedirs(OUT, exist_ok=True)
