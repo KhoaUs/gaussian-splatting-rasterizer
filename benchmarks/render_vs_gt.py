@@ -2,7 +2,7 @@
 
 1. Tai tandt_db.zip chinh thuc cua INRIA (~650 MB, chua anh goc + COLMAP poses)
 2. Side-by-side: anh chup that (trai) vs render cua minh (phai), CUNG pose & intrinsics
-   -> out/gt_compare_<scene>.png (kem PSNR vs anh that — do CHAT LUONG MODEL, khong phai do renderer)
+   -> out/gt_compare_<scene>.png (kem PSNR vs anh that - do CHAT LUONG MODEL, khong phai do renderer)
 3. Video theo quy dao camera goc (luon nhin ra canh): out/demo_traj_<scene>.mp4
 
 Chay tren Kaggle: SCENE=truck ITER=30000 python render_vs_gt.py
@@ -50,12 +50,12 @@ def main():
 
     scene = get_scene()
     # DIAGNOSTIC: MAX_SIGMA>0 loai Gaussian co scale lon (nghi pham gay "suong" che man hinh).
-    # Vi du MAX_SIGMA=1.0 — chi de chan doan/demo, KHONG dung cho so lieu benchmark.
+    # Vi du MAX_SIGMA=1.0 - chi de chan doan/demo, KHONG dung cho so lieu benchmark.
     max_sigma = float(os.environ.get("MAX_SIGMA", 0))
     if max_sigma > 0:
         keep = scene["scales"].max(1) < max_sigma
         print(f"MAX_SIGMA={max_sigma}: giu {keep.sum()}/{len(keep)} Gaussian "
-              f"({100*keep.mean():.1f}%) — da loai cac blob khong lo")
+              f"({100*keep.mean():.1f}%) - da loai cac blob khong lo")
         scene = {k: v[keep] for k, v in scene.items()}
     gs = GPUScene(scene)
 
@@ -101,7 +101,7 @@ def main():
         import imageio.v2 as iio
         mp4 = os.path.join(OUT, f"demo_traj_{SCENE}.mp4")
         iio.mimsave(mp4, [np.asarray(f) for f in frames], fps=12, codec="libx264", quality=8)
-        print(f"Saved {mp4} ({os.path.getsize(mp4)/1e6:.1f} MB) — quy dao quay phim goc, luon nhin ra canh")
+        print(f"Saved {mp4} ({os.path.getsize(mp4)/1e6:.1f} MB) - quy dao quay phim goc, luon nhin ra canh")
     except Exception as e:
         gif = os.path.join(OUT, f"demo_traj_{SCENE}.gif")
         frames[0].save(gif, save_all=True, append_images=frames[1:], duration=83, loop=0)

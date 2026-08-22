@@ -1,4 +1,4 @@
-"""Do CPU baseline MOT LAN o 800x800 tren canh that — lay so chinh thuc cho proposal/bao cao.
+"""Do CPU baseline MOT LAN o 800x800 tren canh that - lay so chinh thuc cho proposal/bao cao.
 
 Output la block de dan nguyen van vao muc "Measured CPU baseline timing".
 Luu y: cham (~1-3 phut/view tren CPU Kaggle). Mac dinh do 1 view chinh (orbit0)
@@ -20,7 +20,7 @@ def main():
     scene = get_scene()
     views = auto_views(scene["means"])
     n = len(scene["means"])
-    print(f"\n=== MEASURED CPU BASELINE — real scene, {n} Gaussians ===")
+    print(f"\n=== MEASURED CPU BASELINE - real scene, {n} Gaussians ===")
     print(f"Host: {platform.processor() or platform.machine()} | single-threaded NumPy float32")
 
     # doi chieu 256^2 (nhanh, ~30s) de thay quan he scale

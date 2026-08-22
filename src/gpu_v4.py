@@ -1,4 +1,4 @@
-"""GPU V4 — chunked compositing: pha vo load imbalance cua mega-tile.
+"""GPU V4 - chunked compositing: pha vo load imbalance cua mega-tile.
 
 Van de (do so lieu V3 chi ra): 1 tile co the chua 243K Gaussian -> 1 block
 chay ~950 batch tuan tu trong khi cac SM khac ngoi choi. Kernel time = block
@@ -13,7 +13,7 @@ Giai phap: alpha blend front-to-back CO TINH KET HOP:
 Luu y exactness: ket qua KHONG bit-exact voi V2/V3 vi (1) thu tu lam tron
 float khac khi nhan P*C_chunk, (2) early-stop per-pixel trong chunk dua tren
 T cuc bo (khong biet T toan cuc) nen blend "thua" vai dong gop ma V2 da skip
-khi T_global < 1e-4 (dong gop < 1e-4 — nho hon ca sai so cua chinh nguong skip).
+khi T_global < 1e-4 (dong gop < 1e-4 - nho hon ca sai so cua chinh nguong skip).
 Ky vong PSNR vs V2 > 70 dB. So voi CPU van >> nguong 40 dB.
 
 Giu nguyen tu V3: GPU binning (CuPy) + opacity-aware radius.
@@ -38,7 +38,7 @@ BATCH = TILE * TILE
 CHUNK = 2048              # toi da 8 batch / chunk -> mega-tile 243K chia ~119 block
 T_EPS = 1e-4
 
-# Hang so float32 cho kernel — literal Python la float64 va se keo toan bo
+# Hang so float32 cho kernel - literal Python la float64 va se keo toan bo
 # chuoi blend len double (T4: fp64 = 1/32 toc do fp32!). CPU baseline von
 # tinh float32 nen f32 con khop CPU hon.
 F0 = np.float32(0.0)

@@ -1,4 +1,4 @@
-"""GPU V2 — tile-based rasterization + shared memory (memory optimization).
+"""GPU V2 - tile-based rasterization + shared memory (memory optimization).
 
 Khác V1 (mỗi pixel duyệt TOÀN BỘ Gaussian):
   1. Binning (CPU, NumPy vectorized): mỗi Gaussian được gán vào các tile 16x16

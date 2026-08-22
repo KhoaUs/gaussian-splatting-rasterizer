@@ -18,7 +18,7 @@ from gpu_v5 import GPUScene, render_gpu_v5 as render_v5
 
 # Chon canh qua env SCENE (mac dinh train). truck/playroom/drjohnson nang hon nhung de nhan dien hon.
 _BASE = "https://huggingface.co/datasets/Voxel51/gaussian_splatting/resolve/main/FO_dataset"
-# ITER=7000 (nhe, hoi mo — du cho benchmark) | ITER=30000 (sac net, nang hon ~1.3-2x — cho demo)
+# ITER=7000 (nhe, hoi mo - du cho benchmark) | ITER=30000 (sac net, nang hon ~1.3-2x - cho demo)
 ITER = os.environ.get("ITER", "7000")
 SCENES = ["train", "truck", "playroom", "drjohnson"]
 SCENE = os.environ.get("SCENE", "train")

@@ -1,6 +1,6 @@
 """Parser toi gian cho COLMAP binary model (cameras.bin + images.bin).
 
-Du lieu: tandt_db.zip chinh thuc cua INRIA — chua anh chup goc + poses COLMAP
+Du lieu: tandt_db.zip chinh thuc cua INRIA - chua anh chup goc + poses COLMAP
 cho 2 canh Tanks&Temples (train, truck). Pose nay la pose DUNG cua tung anh that,
 nen render tu pose nay phai ra anh trung voi anh chup (trong gioi han chat luong model).
 

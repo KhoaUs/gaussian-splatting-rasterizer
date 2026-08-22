@@ -27,7 +27,7 @@ def render_gsplat(scene, cam):
     from gsplat import rasterization
     dev = "cuda"
     means = torch.tensor(scene["means"], device=dev)
-    quats = torch.tensor(scene["quats"], device=dev)        # (w,x,y,z) — gsplat dung wxyz
+    quats = torch.tensor(scene["quats"], device=dev)        # (w,x,y,z) - gsplat dung wxyz
     scales = torch.tensor(scene["scales"], device=dev)      # da exp
     opac = torch.tensor(scene["opacities"], device=dev)     # da sigmoid
     colors = torch.tensor(scene["colors"], device=dev)      # DC -> RGB truc tiep

@@ -1,14 +1,14 @@
-"""GPU V3 — block-level early-exit + binning tren GPU (CuPy).
+"""GPU V3 - block-level early-exit + binning tren GPU (CuPy).
 
 Hai toi uu, ca hai do so lieu canh that chi dinh:
   1. BLOCK-LEVEL EARLY-EXIT: canh that co mega-tile (243K Gaussian/tile) nhung
      pixel bao hoa rat som (Gaussian da sort theo depth). V2 tung pixel tu skip
-     nhung block van loop het danh sach. V3: shared flag `s_alive` — sau moi
+     nhung block van loop het danh sach. V3: shared flag `s_alive` - sau moi
      batch, neu KHONG pixel nao con song, ca block break.
      (Dung shared flag thay vi syncthreads_and de chay duoc tren CUDASIM.)
   2. BINNING TREN GPU: V2 binning 1.3M duplicates bang NumPy tren CPU (~1 s e2e).
      V3 port nguyen thuat toan sang CuPy (repeat/cumsum/argsort/searchsorted).
-     Fallback ve CPU binning neu khong co CuPy — ket qua van dung.
+     Fallback ve CPU binning neu khong co CuPy - ket qua van dung.
 
 Blend math giu nguyen V1/V2 -> PSNR phai khop.
 """
@@ -33,7 +33,7 @@ T_EPS = 1e-4
 
 
 def bin_tiles_gpu(means2d_cp, radii_cp, W, H):
-    """Binning thuan CuPy — giong het logic bin_tiles CPU (xem gpu_v2.py).
+    """Binning thuan CuPy - giong het logic bin_tiles CPU (xem gpu_v2.py).
     Key sort = tile_id * 2^32 + rank de bao toan thu tu depth trong tile."""
     tiles_x = (W + TILE - 1) // TILE
     tiles_y = (H + TILE - 1) // TILE
@@ -191,7 +191,7 @@ def render_gpu_v3(scene, cam, bg=(0.0, 0.0, 0.0), timings=None):
     colors, opac = colors[keep], opac[keep]
     factor = np.sqrt(2.0 * np.log(255.0 * opac.astype(np.float64)))
     # factor >= 3: giu NGUYEN radii goc (tranh jitter float lam bbox lech 1px so voi V1/V2);
-    # factor < 3: shrink — vung bi cat co alpha < 1/255 nen ket qua khong doi 1 bit.
+    # factor < 3: shrink - vung bi cat co alpha < 1/255 nen ket qua khong doi 1 bit.
     radii = np.where(factor >= 3.0, radii,
                      np.ceil(factor * (radii / 3.0))).astype(np.float32)
     t1 = time.perf_counter()

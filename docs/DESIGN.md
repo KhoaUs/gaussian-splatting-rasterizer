@@ -1,8 +1,17 @@
-# DESIGN — Tile-Based Rasterizer cho 3D Gaussian Splatting (V1→V5)
+# DESIGN - Tile-Based Rasterizer cho 3D Gaussian Splatting (V1→V5)
 
 > Tài liệu thiết kế từng bước cho từng version, đọc được mà không cần lội code.
 > Mỗi mục: sơ đồ khối → tổ chức thread/block → bộ nhớ → quyết định & lý do → bẫy đã gặp → số liệu.
-> Số liệu: Kaggle Tesla T4, cảnh thật Tanks&Temples `train` 741.883 Gaussian, 800×800, median 5 lần.
+> Số liệu trong tài liệu này: **cấu hình A** - Kaggle Tesla T4, cảnh thật Tanks&Temples `train` iteration_7000, 741.883 Gaussian, 800×800, median 5 lần.
+
+> **Điều kiện đo - đọc trước khi đối chiếu số.** Đồ án có hai cấu hình đo. Mọi con số trong cùng một bảng luôn thuộc cùng một cấu hình.
+>
+> | Cấu hình | Mô hình | Số đốm | Khung | Dùng ở đâu |
+> |---|---|---|---|---|
+> | A, thí điểm | `train` iteration_7000 | 741.883 | 800 nhân 800 | Các lần đo tháng 6, tài liệu thiết kế và nhật ký |
+> | B, chính thức | `train` iteration_30000 | 1.070.296 | 800 nhân 445 | Ba buổi báo cáo và notebook cuối kỳ |
+>
+> Cấu hình B nặng hơn dù ít điểm ảnh hơn, vì số đốm nhiều gấp khoảng 1,44 lần và mô hình dày hơn. Nguồn số chính thức là notebook `CSC14116_BaoCaoCuoiKy_Final.ipynb`, chạy lại toàn bộ số đo của cả sáu phiên bản trong một lần chạy duy nhất trên cấu hình B.
 
 ## 0. Pipeline tổng quan & cấu trúc dữ liệu
 
@@ -22,19 +31,19 @@
 
 **Sau PROJECT, mỗi Gaussian còn:** `means2d (N,2)` tâm trên màn hình; `conics (N,3)` = nghịch đảo covariance 2D (A,B,C) để tính α; `depths (N,)`; `radii (N,)` bán kính ảnh hưởng 3σ.
 
-**Toán PROJECT (EWA):** Σ3D = R_q·S·Sᵀ·R_qᵀ → Σ2D = J·W·Σ3D·Wᵀ·Jᵀ (J = Jacobian phối cảnh 2×3, W = rotation camera) → +0.3 vào diagonal (low-pass, bắt buộc — không có thì Gaussian nhỏ hơn 1px bị alias) → conic = Σ2D⁻¹, radius = 3·√λmax.
+**Toán PROJECT (EWA):** Σ3D = R_q·S·Sᵀ·R_qᵀ → Σ2D = J·W·Σ3D·Wᵀ·Jᵀ (J = Jacobian phối cảnh 2×3, W = rotation camera) → +0.3 vào diagonal (low-pass, bắt buộc - không có thì Gaussian nhỏ hơn 1px bị alias) → conic = Σ2D⁻¹, radius = 3·√λmax.
 
 **Vì sao BLEND khó song song:** phải đúng thứ tự depth từng pixel → không dùng atomic/reduction tự do được. Đây là điểm khác biệt với các bài map-reduce.
 
-**Bất biến đúng đắn xuyên suốt:** ngưỡng α ∈ [1/255, 0.99], early-stop khi T < 1e-4, bbox int-truncation — MỌI version dùng y hệt nhau để so PSNR được với CPU baseline.
+**Bất biến đúng đắn xuyên suốt:** ngưỡng α ∈ [1/255, 0.99], early-stop khi T < 1e-4, bbox int-truncation - MỌI version dùng y hệt nhau để so PSNR được với CPU baseline.
 
-## CPU baseline (`cpu_baseline.py`) — chuẩn đúng & chuẩn thời gian
+## CPU baseline (`cpu_baseline.py`) - chuẩn đúng & chuẩn thời gian
 
 - Thuật toán y như trên, thuần NumPy f32, tuần tự theo depth, vectorize theo bbox từng Gaussian (để CPU chạy nổi; vẫn là chuẩn so sánh vì đúng thứ tự tuyệt đối).
 - 5 sanity tests (`test_baseline.py`): chiếu tâm, che khuất đúng thứ tự + bất biến thứ tự mảng, bảo toàn năng lượng, opacity~0 vô hình, nhất quán 2 độ phân giải.
-- **Số liệu:** 26.1 s @256², **38.3 s @800² (đo thật)** trên cảnh thật; profile: 97–100% nằm ở stage 4 → đây là GPU target (Partial GPU Principle).
+- **Số liệu:** 26.1 s @256², **38.3 s @800² (đo thật)** trên cảnh thật; profile: 97-100% nằm ở stage 4 → đây là GPU target (Partial GPU Principle).
 
-## V1 — Naive port (`gpu_v1.py`)
+## V1 - Naive port (`gpu_v1.py`)
 
 ```
 grid 2D phủ ảnh, block 16×16          global memory
@@ -47,10 +56,10 @@ grid 2D phủ ảnh, block 16×16          global memory
 
 - **Thread org:** 1 thread/pixel; mỗi thread tự duyệt cả danh sách Gaussian (đã sort depth trên CPU), tự early-stop khi T < 1e-4.
 - **Quyết định:** blend math khớp *bit-logic* với CPU (cùng ngưỡng, cùng int-truncation bbox) → PSNR đo được sự khác biệt thuần do song song hóa, không do toán.
-- **Kết quả:** PSNR 145 dB (synthetic) / 68.6 dB (cảnh thật) — đúng. Nhưng 800² cảnh thật mất **18.8–19.1 s**: mỗi pixel duyệt 741K Gaussian dù ~98% bị bbox loại. Đây là cái giá của naive — và là baseline GPU để các version sau so.
-- **Bẫy:** Numba bản mới trả `device.name` là `str` (không phải `bytes`) — code phải handle cả hai.
+- **Kết quả:** PSNR 145 dB (synthetic) / 68.6 dB (cảnh thật) - đúng. Nhưng 800² cảnh thật mất **18.8-19.1 s**: mỗi pixel duyệt 741K Gaussian dù ~98% bị bbox loại. Đây là cái giá của naive - và là baseline GPU để các version sau so.
+- **Bẫy:** Numba bản mới trả `device.name` là `str` (không phải `bytes`) - code phải handle cả hai.
 
-## V2 — Tile binning + shared memory (`gpu_v2.py`) — TỐI ƯU BỘ NHỚ
+## V2 - Tile binning + shared memory (`gpu_v2.py`) - TỐI ƯU BỘ NHỚ
 
 ```
 CPU: binning                     GPU: 1 block = 1 tile 16×16 (256 thread = 256 pixel)
@@ -66,18 +75,18 @@ CPU: binning                     GPU: 1 block = 1 tile 16×16 (256 thread = 256 
 - **Binning (CPU NumPy vectorized):** đếm số tile mỗi Gaussian chạm → `np.repeat` mở rộng thành cặp (tile_id, gaussian) → stable sort theo tile_id (giữ nguyên thứ tự depth trong từng tile) → `searchsorted` ra ranges. Gather sẵn dữ liệu theo thứ tự duplicate để kernel đọc coalesced, không indirection.
 - **Shared memory:** mỗi Gaussian được 256 pixel tái sử dụng → nạp global 1 lần thay vì 256 lần. Batch 256 vừa khít 1 thread nạp 1 phần tử; ~9 KB shared/block.
 - **Vì sao nhanh:** mỗi pixel giờ chỉ xét Gaussian chạm tile của nó (trung bình ~500 thay vì 741K).
-- **Kết quả:** synthetic 13–15 ms (×23 vs V1); cảnh thật **103–174 ms** (×110–180 vs V1) — nhưng CHƯA đạt 50 ms, và e2e ~1.2 s vì binning CPU. PSNR y hệt V1.
-- **Bài học lớn:** synthetic "đạt target" nhưng cảnh thật thì không — phải benchmark trên dữ liệu thật sớm.
+- **Kết quả:** synthetic 13-15 ms (×23 vs V1); cảnh thật **103-174 ms** (×110-180 vs V1) - nhưng CHƯA đạt 50 ms, và e2e ~1.2 s vì binning CPU. PSNR y hệt V1.
+- **Bài học lớn:** synthetic "đạt target" nhưng cảnh thật thì không - phải benchmark trên dữ liệu thật sớm.
 
-## V3 — GPU binning + 2 đòn trượt có giá trị (`gpu_v3.py`) — TỐI ƯU COMPUTE (1/2)
+## V3 - GPU binning + 2 đòn trượt có giá trị (`gpu_v3.py`) - TỐI ƯU COMPUTE (1/2)
 
 - **GPU binning (CuPy):** port nguyên thuật toán binning sang CuPy. Bẫy: `cp.repeat` không nhận mảng `repeats` → thay bằng trick `cumsum + searchsorted` (đã verify ≡ repeat trên 200 case). Sort bằng key `tile_id·2³² + rank` để giữ depth-order. **Binning 1 s → 13 ms.**
-- **Đòn trượt #1 — block early-exit:** cờ `s_alive` shared, cả block break khi mọi pixel bão hòa. Kết quả ×1.0–1.2 — vô dụng trên cảnh outdoor vì tile nào cũng dính pixel "trời" thưa không bao giờ bão hòa. *Race condition đã gặp:* thread 0 zero cờ batch sau trước khi warp khác đọc cờ batch trước → cần barrier ở CẢ hai phía đọc/ghi (3 syncthreads/batch). Test thường KHÔNG bắt được — phải dùng stress test bão hòa (opacity 0.98 chồng lớp).
-- **Đòn trượt #2 — opacity-aware radius:** thu bbox về vùng α ≥ 1/255 (r_eff = σ·√(2·ln(255·op)); chỉ shrink khi factor < 3 — giữ radii gốc khi ≥ 3 để né jitter float làm bbox phình 1px). Đúng tuyệt đối (bit-exact) nhưng ×1.0 — mega-tile toàn Gaussian đặc thật, không phải floater mờ.
-- **Giá trị của 2 đòn trượt:** bằng chứng loại trừ → kết luận vấn đề là **load imbalance thuần túy**: per-tile p50 = 6–57 nhưng max = 130K–243K (×258–508 mean) — 1 block ôm 243K Gaussian chạy ~950 batch tuần tự trong khi 39 SM còn lại idle.
-- **Kết quả:** kernel ~103–176 ms (≈V2), e2e 1.2 s → 0.85 s.
+- **Đòn trượt #1 - block early-exit:** cờ `s_alive` shared, cả block break khi mọi pixel bão hòa. Kết quả ×1.0-1.2 - vô dụng trên cảnh outdoor vì tile nào cũng dính pixel "trời" thưa không bao giờ bão hòa. *Race condition đã gặp:* thread 0 zero cờ batch sau trước khi warp khác đọc cờ batch trước → cần barrier ở CẢ hai phía đọc/ghi (3 syncthreads/batch). Test thường KHÔNG bắt được - phải dùng stress test bão hòa (opacity 0.98 chồng lớp).
+- **Đòn trượt #2 - opacity-aware radius:** thu bbox về vùng α ≥ 1/255 (r_eff = σ·√(2·ln(255·op)); chỉ shrink khi factor < 3 - giữ radii gốc khi ≥ 3 để né jitter float làm bbox phình 1px). Đúng tuyệt đối (bit-exact) nhưng ×1.0 - mega-tile toàn Gaussian đặc thật, không phải floater mờ.
+- **Giá trị của 2 đòn trượt:** bằng chứng loại trừ → kết luận vấn đề là **load imbalance thuần túy**: per-tile p50 = 6-57 nhưng max = 130K-243K (×258-508 mean) - 1 block ôm 243K Gaussian chạy ~950 batch tuần tự trong khi 39 SM còn lại idle.
+- **Kết quả:** kernel ~103-176 ms (≈V2), e2e 1.2 s → 0.85 s.
 
-## V4 — Chunked compositing + fp32 (`gpu_v4.py`) — TỐI ƯU COMPUTE (2/2): LOAD BALANCING
+## V4 - Chunked compositing + fp32 (`gpu_v4.py`) - TỐI ƯU COMPUTE (2/2): LOAD BALANCING
 
 ```
 Chìa khóa: alpha blend CÓ TÍNH KẾT HỢP khi biểu diễn bằng cặp (C, T):
@@ -95,27 +104,29 @@ Kernel 1 (render chunks):                Kernel 2 (merge):
 
 - **Vì sao thắng:** mega-tile 243K → ~119 block chạy song song trên các SM thay vì 1 block tuần tự. Tile thường (1 chunk) gần như không tốn thêm.
 - **fp32 discipline:** literal Python (`-0.5`, `1.0`, `0.99`…) là float64 → kéo cả chuỗi blend lên double; T4 chạy fp64 = **1/32** tốc độ fp32. Vá bằng hằng số `np.float32` khai báo module-level. Sau vá, PSNR vs CPU còn *tăng* (CPU vốn f32).
-- **Đánh đổi đúng đắn (ghi rõ trong báo cáo):** V4 không bit-exact với V2 — FP-reorder khi nhân T·C_chunk + early-stop cục bộ trong chunk. Đo được: PSNR(V4,V2) = 110–111 dB — vẫn vượt xa chuẩn 40 dB.
-- **Kết quả:** kernel **28.6–30.4 ms** ✅ < 50 ms (×3.6–6.2 vs V3, trong đó fp32 đóng góp phần lớn). Nhưng e2e vẫn ~0.81 s → lộ nợ cuối.
+- **Đánh đổi đúng đắn (ghi rõ trong báo cáo):** V4 không bit-exact với V2 - FP-reorder khi nhân T·C_chunk + early-stop cục bộ trong chunk. Đo được: PSNR(V4,V2) = 110-111 dB - vẫn vượt xa chuẩn 40 dB.
+- **Kết quả:** kernel **28.6-30.4 ms** < 50 ms (×3.6-6.2 vs V3, trong đó fp32 đóng góp phần lớn). Nhưng e2e vẫn ~0.81 s → lộ nợ cuối.
 
-## V5 — Full GPU pipeline (`gpu_v5.py`) — TỐI ƯU COMPUTE (3/3): PIPELINE
+## V5 - Full GPU pipeline (`gpu_v5.py`) - TỐI ƯU COMPUTE (3/3): PIPELINE
 
 ```
-GPUScene (upload 1 LẦN/scene):  means, colors, opacities, cov3D (precompute — không phụ thuộc camera!)
+GPUScene (upload 1 LẦN/scene):  means, colors, opacities, cov3D (precompute - không phụ thuộc camera!)
 mỗi frame, TOÀN BỘ trên GPU:
   PROJECT (CuPy batched matmul f32) → mask → SORT (cp.argsort) → BIN (CuPy, từ V3)
-  → render_chunks + merge (kernel V4 tái dùng nguyên vẹn) → D2H ảnh (~7.7 MB) — transfer duy nhất
+  → render_chunks + merge (kernel V4 tái dùng nguyên vẹn) → D2H ảnh (~7.7 MB) - transfer duy nhất
 ```
 
 - **Quyết định:** precompute Σ3D lúc upload (trước đây tính lại mỗi frame một cách lãng phí); code viết theo backend `xp` (CuPy/NumPy) nên test được trọn pipeline không cần GPU (NumPy + CUDASIM).
-- **Kết quả:** **E2E 41–42 ms ✅ (~24 fps)** — breakdown: project+sort ~20 ms, binning ~6.5 ms, kernel 12.3–13.3 ms, D2H 1.7 ms. E2E giảm ×19 so với V4.
-- **Câu hỏi mở (điều tra bằng controlled experiment trên Kaggle):** kernel V5 đo 12.9 ms vs V4 28.6 ms với cùng chunks — nghi clock/cache state hoặc khác biệt thứ tự sort (cp.argsort unstable). Cách điều tra: chạy cả 2 trong cùng phiên, đảo thứ tự launch.
+- **Kết quả:** **E2E 41-42 ms (~24 fps)** - breakdown: project+sort ~20 ms, binning ~6.5 ms, kernel 12.3-13.3 ms, D2H 1.7 ms. E2E giảm ×19 so với V4.
+- **Câu hỏi mở (điều tra bằng controlled experiment trên Kaggle):** kernel V5 đo 12.9 ms vs V4 28.6 ms với cùng chunks - nghi clock/cache state hoặc khác biệt thứ tự sort (cp.argsort unstable). Cách điều tra: chạy cả 2 trong cùng phiên, đảo thứ tự launch.
 
 ## Tổng kết & chiến lược kiểm chứng
 
-| Version | Loại tối ưu | E2E/frame (cảnh thật 800²) | PSNR vs CPU |
+Bảng dưới là **cấu hình A**. Bảng tương ứng của cấu hình B nằm trong README và trong notebook cuối kỳ.
+
+| Version | Loại tối ưu | E2E/frame (cấu hình A) | PSNR vs CPU |
 |---------|-------------|---------------------------|-------------|
-| CPU     | —           | 38.3 s (đo thật)          | (chuẩn)     |
+| CPU     | -           | 38.3 s (đo thật)          | (chuẩn)     |
 | V1      | naive port  | ~19.6 s                   | 68.61 dB    |
 | V2      | memory      | ~1.2 s                    | 68.61 dB    |
 | V3      | compute (binning GPU) | ~0.85 s         | 68.61 dB    |
@@ -124,6 +135,6 @@ mỗi frame, TOÀN BỘ trên GPU:
 
 **Quy ước đo:** metric chính = E2E per frame, cùng scope mọi version (scene đã trong bộ nhớ → ảnh xong; upload scene 1 lần không tính). Kernel time chỉ dùng chẩn đoán (Amdahl).
 
-**Kiểm chứng 4 lớp:** (1) 5 sanity tests CPU; (2) PSNR > 40 dB vs CPU cho mọi version trên cả 2 scene; (3) so bit-exact (max diff == 0) giữa các version cùng blend math — nghiêm hơn PSNR, bắt được bug 1px; (4) stress test bão hòa (opacity 0.98 chồng lớp) cho mọi optimization dính early-exit/sync — test thường không bắt được race.
+**Kiểm chứng 4 lớp:** (1) 5 sanity tests CPU; (2) PSNR > 40 dB vs CPU cho mọi version trên cả 2 scene; (3) so bit-exact (max diff == 0) giữa các version cùng blend math - nghiêm hơn PSNR, bắt được bug 1px; (4) stress test bão hòa (opacity 0.98 chồng lớp) cho mọi optimization dính early-exit/sync - test thường không bắt được race.
 
 **Bẫy môi trường/công cụ đã gặp (tránh dẫm lại):** fp64 ẩn từ literal Python; race shared-flag thiếu barrier; float jitter ở `ceil(3·(r/3))`; `cp.repeat` không nhận mảng; `device.name` str/bytes; CUDASIM rất đáng tin để debug logic sync; ghi file dài vào thư mục OneDrive phải qua shell + verify (`ast.parse`/`wc -l`).

@@ -1,11 +1,11 @@
 """Synthetic scene generator + .ply loader cho 3D Gaussian Splatting.
 
 Scene = dict các mảng NumPy:
-  means     (N,3) float32 — vị trí tâm Gaussian (world space)
-  scales    (N,3) float32 — bán trục ellipsoid (đơn vị world)
-  quats     (N,4) float32 — quaternion (w,x,y,z), đã chuẩn hóa
-  opacities (N,)  float32 — độ đục [0,1]
-  colors    (N,3) float32 — màu RGB [0,1] (SH bậc 0; view-dependent SH để dành V2+)
+  means     (N,3) float32 - vị trí tâm Gaussian (world space)
+  scales    (N,3) float32 - bán trục ellipsoid (đơn vị world)
+  quats     (N,4) float32 - quaternion (w,x,y,z), đã chuẩn hóa
+  opacities (N,)  float32 - độ đục [0,1]
+  colors    (N,3) float32 - màu RGB [0,1] (SH bậc 0; view-dependent SH để dành V2+)
 """
 import numpy as np
 
@@ -48,7 +48,7 @@ def make_synthetic_scene(n_per_cluster=3000, n_ground=4000, seed=42):
 
 
 def load_ply(path):
-    """Load file .ply chuẩn INRIA gaussian-splatting — parser thuần NumPy
+    """Load file .ply chuẩn INRIA gaussian-splatting - parser thuần NumPy
     (binary_little_endian, mọi property đều float32). Lấy SH bậc 0 làm màu."""
     with open(path, "rb") as f:
         props = []

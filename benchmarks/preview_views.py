@@ -1,13 +1,13 @@
-"""Render LUOI goc nhin ung vien de CHON goc demo bang mat — phien ban 2.
+"""Render LUOI goc nhin ung vien de CHON goc demo bang mat - phien ban 2.
 
 Khac v1: KHONG orbit quanh truc y (toa do COLMAP cua canh khong gravity-aligned)
 ma uoc luong he truc vat the tu du lieu:
-  - Diem "vat the" = Gaussian dac (opacity cao, scale nho) — loai background blob
+  - Diem "vat the" = Gaussian dac (opacity cao, scale nho) - loai background blob
   - Tam = median cua diem vat the; PCA: truc phuong sai NHO nhat = phap tuyen mat dat ("up")
   - Orbit trong mat phang vuong goc voi "up", cao do doc theo "up" (thu CA HAI dau: sign +/-)
 
 Chay: SCENE=truck python preview_views.py
-Output: out/preview_<scene>.png — 12 o = 2 sign x 6 azimuth; moi o: trai FLIP=0, phai FLIP=1.
+Output: out/preview_<scene>.png - 12 o = 2 sign x 6 azimuth; moi o: trai FLIP=0, phai FLIP=1.
 Chon o dep -> dat SIGN/AZ0/FLIP (va RADIUS/HFRAC neu can) cho demo_orbit.py.
 """
 import os

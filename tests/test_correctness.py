@@ -1,4 +1,4 @@
-"""Correctness tests cho CPU baseline — chay duoc tren may KHONG co GPU.
+"""Correctness tests cho CPU baseline - chay duoc tren may KHONG co GPU.
 
 Yeu cau de bai: pytest tests/ phai pass.
 5 bat bien vat ly cua EWA projection + front-to-back alpha blending.
@@ -39,7 +39,7 @@ def test_center_projection():
 
 
 def test_occlusion_order():
-    """Gaussian duc o GAN phai che Gaussian o XA — bat ke thu tu trong mang."""
+    """Gaussian duc o GAN phai che Gaussian o XA - bat ke thu tu trong mang."""
     cam = make_camera(W, H, eye=(0, 0, 4), target=(0, 0, 0))
     near_red = [0, 0, 1.0]
     far_blue = [0, 0, -1.0]

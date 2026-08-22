@@ -7,7 +7,7 @@ Pipeline (theo Kerbl et al. 2023, EWA splatting):
   2. sort     : sắp toàn cục theo depth tăng dần (gần -> xa)
   3. blend    : front-to-back alpha blending, C += T*alpha*color; T *= 1-alpha
 
-Đây là baseline ĐÚNG nhưng CHẬM có chủ đích — mọi GPU version sẽ so PSNR
+Đây là baseline ĐÚNG nhưng CHẬM có chủ đích - mọi GPU version sẽ so PSNR
 với ảnh của file này. Vectorize per-Gaussian (bbox) chứ không per-pixel-loop
 để CPU chạy nổi; bottleneck vẫn là vòng lặp blend tuần tự qua N Gaussian.
 """
