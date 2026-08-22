@@ -1,14 +1,12 @@
-"""GPU V5 - full GPU pipeline: xoa not ~750 ms CPU trong e2e cua V4.
+"""GPU V5 - full GPU pipeline.
 
-V4 e2e ~800 ms du kernel chi ~29 ms vi moi frame: projection NumPy (742K matmul),
-depth sort CPU, va H2D transfer toan bo du lieu. V5:
-  1. SCENE THUONG TRU TREN GPU: upload 1 lan / scene. Precompute cov3D
-     (R S S^T R^T) ngay luc upload - no KHONG phu thuoc camera.
-  2. Per frame: projection EWA (CuPy vectorized, f32) -> mask -> depth sort
-     (cp.argsort) -> opacity-radius -> binning (GPU, tu V3) -> chunk kernels (tu V4).
-     Chi con D2H anh 800x800x3 (~7.7 MB) moi frame.
+Scene thuong tru tren GPU, upload mot lan. cov3D (R S S^T R^T) tinh san luc upload
+vi khong phu thuoc camera.
 
-Backend `xp` = cupy neu co, nguoc lai numpy (de test logic trong sandbox/CUDASIM).
+Moi frame: projection EWA bang CuPy f32, mask, depth sort bang cp.argsort,
+opacity-aware radius, binning tu V3, hai kernel chunk tu V4, roi D2H anh ket qua.
+
+Backend `xp` la cupy neu co, nguoc lai la numpy de test logic khong can GPU.
 """
 import math
 import time

@@ -1,15 +1,12 @@
 """CPU baseline cho tile-based rasterization cua 3D Gaussian Splatting.
 
-Chay end-to-end: python src/cpu_baseline.py   (khong can GPU)
+Chay: python src/cpu_baseline.py [scene.ply]
 
-Pipeline (theo Kerbl et al. 2023, EWA splatting):
-  1. project  : Gaussian 3D -> ellipse 2D (mean 2D, conic 2x2, depth, radius)
-  2. sort     : sắp toàn cục theo depth tăng dần (gần -> xa)
-  3. blend    : front-to-back alpha blending, C += T*alpha*color; T *= 1-alpha
+Pipeline theo Kerbl et al. 2023 (EWA splatting): chieu Gaussian 3D thanh ellipse 2D,
+sort theo depth, blend front-to-back voi C += T*alpha*color va T *= 1-alpha.
 
-Đây là baseline ĐÚNG nhưng CHẬM có chủ đích - mọi GPU version sẽ so PSNR
-với ảnh của file này. Vectorize per-Gaussian (bbox) chứ không per-pixel-loop
-để CPU chạy nổi; bottleneck vẫn là vòng lặp blend tuần tự qua N Gaussian.
+Vectorize theo bbox cua tung Gaussian thay vi lap theo pixel. Anh cua file nay la
+chuan de so PSNR cho cac ban GPU.
 """
 import time
 import numpy as np
@@ -141,7 +138,7 @@ def render(scene, cam, bg=(0, 0, 0), timings=None):
 
 
 if __name__ == "__main__":
-    # Chay end-to-end KHONG can GPU (yeu cau de bai: python src/cpu_baseline.py)
+    # Chay end-to-end khong can GPU.
     # Mac dinh: synthetic scene 13K Gaussian, 3 goc nhin, 256x256.
     # Tuy chon: python src/cpu_baseline.py path/to/scene.ply  (canh .ply that, cham hon nhieu)
     import os

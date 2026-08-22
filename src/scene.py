@@ -5,7 +5,7 @@ Scene = dict các mảng NumPy:
   scales    (N,3) float32 - bán trục ellipsoid (đơn vị world)
   quats     (N,4) float32 - quaternion (w,x,y,z), đã chuẩn hóa
   opacities (N,)  float32 - độ đục [0,1]
-  colors    (N,3) float32 - màu RGB [0,1] (SH bậc 0; view-dependent SH để dành V2+)
+  colors    (N,3) float32 - màu RGB [0,1] (SH bậc 0)
 """
 import numpy as np
 

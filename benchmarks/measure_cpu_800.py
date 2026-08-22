@@ -1,8 +1,7 @@
-"""Do CPU baseline MOT LAN o 800x800 tren canh that - lay so chinh thuc cho proposal/bao cao.
+"""Do CPU baseline o 800x800 tren canh that.
 
-Output la block de dan nguyen van vao muc "Measured CPU baseline timing".
-Luu y: cham (~1-3 phut/view tren CPU Kaggle). Mac dinh do 1 view chinh (orbit0)
-+ in extrapolation check tu 256^2 de doi chieu. DO_ALL_VIEWS=1 neu muon ca 3 view.
+Mac dinh do mot view (orbit0) va in them so o 256x256 de doi chieu quan he scale.
+Dat DO_ALL_VIEWS=1 neu muon do ca ba view. Chay lau, khoang 1 den 3 phut moi view.
 """
 import os
 import time

@@ -1,14 +1,13 @@
-"""Render LUOI goc nhin ung vien de CHON goc demo bang mat - phien ban 2.
+"""Render luoi goc nhin ung vien de chon goc demo.
 
-Khac v1: KHONG orbit quanh truc y (toa do COLMAP cua canh khong gravity-aligned)
-ma uoc luong he truc vat the tu du lieu:
-  - Diem "vat the" = Gaussian dac (opacity cao, scale nho) - loai background blob
-  - Tam = median cua diem vat the; PCA: truc phuong sai NHO nhat = phap tuyen mat dat ("up")
-  - Orbit trong mat phang vuong goc voi "up", cao do doc theo "up" (thu CA HAI dau: sign +/-)
+Khong orbit quanh truc y vi toa do COLMAP cua canh khong gravity-aligned. Thay vao do
+uoc luong he truc vat the tu du lieu: loc Gaussian dac de bo background blob, lay median
+lam tam, dung PCA lay truc phuong sai nho nhat lam phap tuyen mat dat, roi orbit trong
+mat phang vuong goc voi truc do va thu ca hai dau cua truc.
 
 Chay: SCENE=truck python preview_views.py
-Output: out/preview_<scene>.png - 12 o = 2 sign x 6 azimuth; moi o: trai FLIP=0, phai FLIP=1.
-Chon o dep -> dat SIGN/AZ0/FLIP (va RADIUS/HFRAC neu can) cho demo_orbit.py.
+Output: out/preview_<scene>.png, 12 o gom 2 sign x 6 azimuth, moi o co FLIP=0 va FLIP=1.
+Chon o dep roi dat SIGN, AZ0, FLIP (va RADIUS, HFRAC neu can) cho demo_orbit.py.
 """
 import os
 import numpy as np

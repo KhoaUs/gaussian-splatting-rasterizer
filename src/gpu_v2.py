@@ -1,17 +1,14 @@
-"""GPU V2 - tile-based rasterization + shared memory (memory optimization).
+"""GPU V2 - tile-based rasterization + shared memory.
 
-Khác V1 (mỗi pixel duyệt TOÀN BỘ Gaussian):
-  1. Binning (CPU, NumPy vectorized): mỗi Gaussian được gán vào các tile 16x16
-     mà bbox của nó chạm. Gaussian giữ nguyên thứ tự depth trong từng tile
-     (stable sort theo tile_id trên mảng đã sort depth).
-  2. Kernel: 1 block = 1 tile (16x16 thread = 256, mỗi thread 1 pixel).
-     Block nạp Gaussian của tile mình theo batch 256 vào SHARED MEMORY
-     (mỗi thread nạp 1 phần tử), rồi mọi thread blend từ shared.
-     -> mỗi pixel chỉ xét Gaussian chạm tile của nó, đọc global memory
-        coalesced và được tái sử dụng 256 lần qua shared memory.
+Binning trên CPU (NumPy) gán mỗi Gaussian vào các tile 16x16 mà bbox chạm tới,
+stable sort theo tile_id trên mảng đã sort depth nên thứ tự depth trong tile
+được giữ nguyên.
 
-Blend math + ngưỡng + bbox int-truncation giữ nguyên V1 -> PSNR phải khớp V1.
-Để dành cho V3: binning/sort trên GPU, block-level early-exit khi cả tile bão hòa.
+Kernel lấy 1 block cho 1 tile (16x16 thread, mỗi thread 1 pixel), nạp Gaussian
+theo batch 256 vào shared memory rồi blend từ đó. Mỗi Gaussian đọc từ global
+memory một lần thay vì 256 lần.
+
+Blend math, ngưỡng và bbox giữ nguyên như V1.
 """
 import math
 import time
@@ -167,7 +164,7 @@ def render_gpu_v2(scene, cam, bg=(0.0, 0.0, 0.0), timings=None):
 
     W, H = cam["W"], cam["H"]
     dup_idx, ranges, tiles_x, tiles_y, total = bin_tiles(means2d, radii, W, H)
-    # gather sẵn theo thứ tự duplicate -> kernel đọc tuần tự, không indirection
+    # gather sẵn theo thứ tự duplicate để kernel đọc tuần tự, không qua bảng chỉ số
     d_args = [cuda.to_device(a[dup_idx]) for a in (means2d, conics, colors, opac, radii)]
     t2 = time.perf_counter()
 

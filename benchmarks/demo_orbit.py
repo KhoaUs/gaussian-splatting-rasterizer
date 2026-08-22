@@ -1,8 +1,8 @@
-"""Demo orbit: quay camera quanh canh that, render bang V5, xuat GIF + do fps.
+"""Quay camera quanh canh that, render bang V5, xuat GIF va do fps.
 
-Chay tren Kaggle (GPU + Internet ON):  python demo_orbit.py
-Tuy chinh qua env: N_FRAMES (mac dinh 48), RES (640), GIF_FPS (12).
-Output: out/demo_orbit.gif (+ in fps trung binh de quote trong seminar).
+Chay tren may co GPU va Internet: python demo_orbit.py
+Env: N_FRAMES (mac dinh 48), RES (640), GIF_FPS (12).
+Output: out/demo_orbit.gif
 """
 import os
 import time
@@ -14,7 +14,7 @@ from gpu_v5 import GPUScene, render_gpu_v5
 N_FRAMES = int(os.environ.get("N_FRAMES", 48))
 RES = int(os.environ.get("RES", 640))
 GIF_FPS = int(os.environ.get("GIF_FPS", 12))
-# Tham so camera - CHON TU out/preview_<scene>.png (chay preview_views.py truoc):
+# Tham so camera, chon tu out/preview_<scene>.png (chay preview_views.py truoc):
 AZ0 = float(os.environ.get("AZ0", 0))            # azimuth bat dau (do)
 SIGN = int(os.environ.get("SIGN", 1))            # +1/-1: phia cua camera doc truc up (xem preview)
 RADIUS = float(os.environ.get("RADIUS", 1.6))    # ban kinh orbit, x object extent
@@ -65,13 +65,13 @@ def main():
                    duration=int(1000 / GIF_FPS), loop=0, optimize=True)
     print(f"Saved {gif} ({os.path.getsize(gif)/1e6:.1f} MB, {N_FRAMES} frames, {GIF_FPS} fps playback)")
 
-    # MP4 (khong bi nhay mau 256-palette nhu GIF) - uu tien dung cho seminar
+    # MP4 khong bi nhay mau 256-palette nhu GIF
     try:
         import imageio.v2 as iio
         mp4 = gif.replace(".gif", ".mp4")
         iio.mimsave(mp4, [np.asarray(f) for f in frames], fps=GIF_FPS,
                     codec="libx264", quality=8)
-        print(f"Saved {mp4} ({os.path.getsize(mp4)/1e6:.1f} MB) - dung ban nay cho seminar")
+        print(f"Saved {mp4} ({os.path.getsize(mp4)/1e6:.1f} MB)")
     except Exception as e:
         print(f"MP4 skip ({e}) - dung GIF")
 

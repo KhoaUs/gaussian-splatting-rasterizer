@@ -1,11 +1,10 @@
-"""Kiem tra .ply (Voxel51) va COLMAP poses (INRIA tandt_db) co CUNG he toa do khong.
+"""Kiem tra ply (Voxel51) va COLMAP poses (INRIA tandt_db) co cung he toa do khong.
 
-Nguyen ly: 3DGS train truc tiep trong he toa do COLMAP. Neu cung he:
-  - cac diem dac cua ply chieu vao camera goc phai roi phan lon TRONG khung hinh, depth > 0
-  - bbox cua ply phai trung voi bbox points3D.bin cua COLMAP
-Neu lech -> Voxel51 da tu chay COLMAP rieng khi train -> can nguon ply khac (hoac align).
+Neu cung he thi cac diem dac cua ply chieu vao camera goc se roi phan lon trong
+khung hinh voi depth > 0, va bbox cua ply trung voi bbox points3D.bin cua COLMAP.
+Neu lech thi Voxel51 da chay COLMAP rieng luc train, can doi nguon ply hoac align lai.
 
-Chay tren Kaggle (sau khi da co ply + tandt_db.zip): SCENE=truck ITER=30000 python check_alignment.py
+Chay: SCENE=truck ITER=30000 python check_alignment.py
 """
 import io
 import os

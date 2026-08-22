@@ -1,13 +1,10 @@
 """GPU V1 (naive) - Numba CUDA rasterizer cho 3D Gaussian Splatting.
 
-Thiết kế: 1 thread / 1 pixel. Mỗi thread duyệt TOÀN BỘ danh sách Gaussian
-(đã sort theo depth, nằm ở global memory) và blend front-to-back.
-Cố ý naive: không tile binning, không shared memory - đó là việc của V2/V3.
+1 thread cho 1 pixel. Mỗi thread duyệt cả danh sách Gaussian đã sort theo depth
+trong global memory rồi blend front-to-back. Không tile binning, không shared memory.
 
-Logic blend khớp từng bước với cpu_baseline.py (cùng ngưỡng ALPHA_MIN/MAX,
-cùng cách tính bbox bằng int-truncation) để PSNR so CPU đạt tối đa.
-
-Chạy được trên mọi GPU CUDA (T4/P100 Kaggle, A4000) - không cần tensor-core.
+Logic blend, ngưỡng và cách tính bbox giống cpu_baseline.py nên PSNR so với CPU
+đạt tối đa.
 """
 import math
 import time

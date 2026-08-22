@@ -1,22 +1,14 @@
-"""GPU V4 - chunked compositing: pha vo load imbalance cua mega-tile.
+"""GPU V4 - chunked compositing.
 
-Van de (do so lieu V3 chi ra): 1 tile co the chua 243K Gaussian -> 1 block
-chay ~950 batch tuan tu trong khi cac SM khac ngoi choi. Kernel time = block
-cham nhat.
+Alpha blend front-to-back co tinh ket hop: (C1,T1) o (C2,T2) = (C1 + T1*C2, T1*T2).
+Danh sach da sort depth cua moi tile duoc cat thanh cac chunk toi da 2048 Gaussian.
+Moi chunk do mot block render doc lap tu T=1 va ghi (C,T) ra buffer, kernel merge
+ghep cac chunk theo dung thu tu depth.
 
-Giai phap: alpha blend front-to-back CO TINH KET HOP:
-    (C1,T1) o (C2,T2) = (C1 + T1*C2,  T1*T2)
--> chia danh sach Gaussian (da sort depth) cua moi tile thanh cac CHUNK
-   <= 2048 Gaussian. Moi chunk do MOT block render doc lap (bat dau T=1, C=0)
-   ghi (C,T) ra buffer. Kernel merge ghep cac chunk theo dung thu tu depth.
+Ket qua khong bit-exact voi V2 va V3 vi thu tu lam tron float khac di va vi
+early-stop trong chunk dua tren T cuc bo. Muc sai lech xem docs/DESIGN.md.
 
-Luu y exactness: ket qua KHONG bit-exact voi V2/V3 vi (1) thu tu lam tron
-float khac khi nhan P*C_chunk, (2) early-stop per-pixel trong chunk dua tren
-T cuc bo (khong biet T toan cuc) nen blend "thua" vai dong gop ma V2 da skip
-khi T_global < 1e-4 (dong gop < 1e-4 - nho hon ca sai so cua chinh nguong skip).
-Ky vong PSNR vs V2 > 70 dB. So voi CPU van >> nguong 40 dB.
-
-Giu nguyen tu V3: GPU binning (CuPy) + opacity-aware radius.
+Giu nguyen tu V3: binning tren GPU va opacity-aware radius.
 """
 import math
 import time
@@ -38,9 +30,9 @@ BATCH = TILE * TILE
 CHUNK = 2048              # toi da 8 batch / chunk -> mega-tile 243K chia ~119 block
 T_EPS = 1e-4
 
-# Hang so float32 cho kernel - literal Python la float64 va se keo toan bo
-# chuoi blend len double (T4: fp64 = 1/32 toc do fp32!). CPU baseline von
-# tinh float32 nen f32 con khop CPU hon.
+# Hang so float32 cho kernel. Literal Python la float64 va se keo ca chuoi blend
+# len double, ma tren T4 fp64 chi bang 1/32 toc do fp32. CPU baseline cung tinh
+# o float32 nen dung f32 con khop CPU hon.
 F0 = np.float32(0.0)
 F1 = np.float32(1.0)
 FNEG_HALF = np.float32(-0.5)

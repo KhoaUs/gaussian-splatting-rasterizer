@@ -1,16 +1,12 @@
 """GPU V3 - block-level early-exit + binning tren GPU (CuPy).
 
-Hai toi uu, ca hai do so lieu canh that chi dinh:
-  1. BLOCK-LEVEL EARLY-EXIT: canh that co mega-tile (243K Gaussian/tile) nhung
-     pixel bao hoa rat som (Gaussian da sort theo depth). V2 tung pixel tu skip
-     nhung block van loop het danh sach. V3: shared flag `s_alive` - sau moi
-     batch, neu KHONG pixel nao con song, ca block break.
-     (Dung shared flag thay vi syncthreads_and de chay duoc tren CUDASIM.)
-  2. BINNING TREN GPU: V2 binning 1.3M duplicates bang NumPy tren CPU (~1 s e2e).
-     V3 port nguyen thuat toan sang CuPy (repeat/cumsum/argsort/searchsorted).
-     Fallback ve CPU binning neu khong co CuPy - ket qua van dung.
+Shared flag `s_alive`: sau moi batch, neu khong con pixel nao song thi ca block
+break. Dung shared flag thay cho syncthreads_and de chay duoc tren CUDASIM.
 
-Blend math giu nguyen V1/V2 -> PSNR phai khop.
+Binning port sang CuPy bang cumsum, argsort va searchsorted, fallback ve NumPy
+neu khong co CuPy.
+
+Blend math giu nguyen nhu V1 va V2.
 """
 import math
 import time
@@ -97,8 +93,8 @@ def rasterize_v3_kernel(means2d, conics, colors, opacities, radii, ranges, bg, o
     g = 0.0
     b = 0.0
     for bstart in range(start, end, BATCH):
-        # barrier: dam bao MOI thread da doc s_alive cua batch truoc
-        # truoc khi tid 0 zero hoa no (khong co barrier nay -> race -> break nham)
+        # barrier: dam bao moi thread da doc s_alive cua batch truoc
+        # truoc khi tid 0 zero hoa no, thieu barrier nay se sinh race va break nham
         cuda.syncthreads()
         if tid == 0:
             s_alive[0] = 0
@@ -181,16 +177,16 @@ def render_gpu_v3(scene, cam, bg=(0.0, 0.0, 0.0), timings=None):
     colors = scene["colors"][m][order]
     opac = scene["opacities"][m][order]
 
-    # --- Opacity-aware effective radius (EXACT - khong doi ket qua) ---
+    # Opacity-aware effective radius, khong doi ket qua.
     # alpha(d) <= op * exp(-0.5 d^2 / lam1) < 1/255 khi d > sigma*sqrt(2 ln(255 op)),
-    # ma blend von skip alpha < 1/255 -> thu hep bbox ve dung vung nhin thay.
-    # Gaussian op <= 1/255 khong dong gop pixel nao -> cull han.
-    # (radii/3 >= sigma_max do radii = ceil(3 sigma) -> van bao toan moi pixel alpha >= 1/255)
+    # ma blend von skip alpha < 1/255 nen co the thu bbox ve dung vung nhin thay.
+    # Gaussian co op <= 1/255 khong dong gop pixel nao nen cull han.
+    # radii = ceil(3 sigma) nen radii/3 >= sigma_max, moi pixel co alpha >= 1/255 van duoc giu.
     keep = opac > (1.0 / 255.0)
     means2d, conics, radii = means2d[keep], conics[keep], radii[keep]
     colors, opac = colors[keep], opac[keep]
     factor = np.sqrt(2.0 * np.log(255.0 * opac.astype(np.float64)))
-    # factor >= 3: giu NGUYEN radii goc (tranh jitter float lam bbox lech 1px so voi V1/V2);
+    # factor >= 3: giu nguyen radii goc, tranh jitter float lam bbox lech 1px so voi V1/V2;
     # factor < 3: shrink - vung bi cat co alpha < 1/255 nen ket qua khong doi 1 bit.
     radii = np.where(factor >= 3.0, radii,
                      np.ceil(factor * (radii / 3.0))).astype(np.float32)

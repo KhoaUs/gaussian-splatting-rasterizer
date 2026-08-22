@@ -1,12 +1,12 @@
-"""Demo 'chong quy chup': render tu DUNG pose cua anh chup that + video theo quy dao goc.
+"""Render tu dung pose cua anh chup that va dung video theo quy dao goc.
 
-1. Tai tandt_db.zip chinh thuc cua INRIA (~650 MB, chua anh goc + COLMAP poses)
-2. Side-by-side: anh chup that (trai) vs render cua minh (phai), CUNG pose & intrinsics
-   -> out/gt_compare_<scene>.png (kem PSNR vs anh that - do CHAT LUONG MODEL, khong phai do renderer)
-3. Video theo quy dao camera goc (luon nhin ra canh): out/demo_traj_<scene>.mp4
+1. Tai tandt_db.zip cua INRIA, khoang 650 MB, chua anh goc va poses COLMAP.
+2. Dat anh chup that canh render cua minh voi cung pose va intrinsics, ghi ra
+   out/gt_compare_<scene>.png kem PSNR. PSNR nay do chat luong model, khong do renderer.
+3. Video theo quy dao camera goc: out/demo_traj_<scene>.mp4
 
-Chay tren Kaggle: SCENE=truck ITER=30000 python render_vs_gt.py
-Env: RENDER_W (576), N_COMPARE (3), TRAJ_STEP (2: lay moi pose thu 2), TRAJ_W (480)
+Chay: SCENE=truck ITER=30000 python render_vs_gt.py
+Env: RENDER_W (576), N_COMPARE (3), TRAJ_STEP (2), TRAJ_W (480)
 """
 import io
 import os
@@ -49,8 +49,8 @@ def main():
     print(f"{len(imgs)} poses | camera model: {list(cams.values())[0]['model']}")
 
     scene = get_scene()
-    # DIAGNOSTIC: MAX_SIGMA>0 loai Gaussian co scale lon (nghi pham gay "suong" che man hinh).
-    # Vi du MAX_SIGMA=1.0 - chi de chan doan/demo, KHONG dung cho so lieu benchmark.
+    # MAX_SIGMA>0 loai Gaussian co scale lon, thu pham gay suong che man hinh.
+    # Vi du MAX_SIGMA=1.0, chi dung de chan doan hoac demo, khong dung cho so lieu benchmark.
     max_sigma = float(os.environ.get("MAX_SIGMA", 0))
     if max_sigma > 0:
         keep = scene["scales"].max(1) < max_sigma

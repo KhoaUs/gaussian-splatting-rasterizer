@@ -1,11 +1,10 @@
 """Parser toi gian cho COLMAP binary model (cameras.bin + images.bin).
 
-Du lieu: tandt_db.zip chinh thuc cua INRIA - chua anh chup goc + poses COLMAP
-cho 2 canh Tanks&Temples (train, truck). Pose nay la pose DUNG cua tung anh that,
-nen render tu pose nay phai ra anh trung voi anh chup (trong gioi han chat luong model).
+Du lieu tandt_db.zip cua INRIA chua anh chup goc va poses COLMAP cho hai canh
+Tanks&Temples la train va truck.
 
-Quy uoc COLMAP == quy uoc renderer cua minh: x_cam = R @ X_world + t;
-camera +x phai, +y xuong, +z nhin toi. Khong can chuyen doi gi them.
+Quy uoc COLMAP trung voi quy uoc cua renderer: x_cam = R @ X_world + t, camera
++x phai, +y xuong, +z nhin toi.
 """
 import struct
 import numpy as np

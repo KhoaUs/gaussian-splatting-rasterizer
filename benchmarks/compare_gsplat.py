@@ -1,10 +1,7 @@
-"""TRONG TAI: render cung canh + cung pose bang gsplat (Nerfstudio, da duoc kiem chung)
-va bang renderer cua minh, dat canh nhau.
+"""Render cung canh va cung pose bang gsplat (Nerfstudio) va bang renderer cua minh,
+dat canh nhau de doi chieu.
 
-- gsplat CUNG ra suong  -> du lieu Voxel51 co van de -> doi nguon ply
-- gsplat ra anh SACH    -> bug trong toan cua minh -> bisect tung stage
-
-Chay tren Kaggle (sau `pip install gsplat`):  SCENE=truck ITER=30000 python compare_gsplat.py
+Chay sau khi pip install gsplat: SCENE=truck ITER=30000 python compare_gsplat.py
 """
 import io
 import os

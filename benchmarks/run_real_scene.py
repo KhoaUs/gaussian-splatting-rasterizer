@@ -1,7 +1,7 @@
-"""Benchmark tren canh pretrained that (Tanks&Temples 'train', ~742K Gaussian).
+"""Benchmark tren canh pretrained that (Tanks&Temples 'train', khoang 742K Gaussian).
 
-Nguon: HF Voxel51/gaussian_splatting, iteration_7000 (~184 MB).
-Tren Kaggle: Settings -> Internet -> ON. Dat RUN_V1=1 de chay ca V1.
+Nguon: HF Voxel51/gaussian_splatting, iteration_7000, khoang 184 MB.
+Tren Kaggle can bat Settings > Internet > On. Dat RUN_V1=1 de chay ca V1.
 """
 import os
 import time

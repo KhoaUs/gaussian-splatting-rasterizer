@@ -1,7 +1,6 @@
-"""Correctness tests cho CPU baseline - chay duoc tren may KHONG co GPU.
+"""Correctness tests cho CPU baseline, chay duoc tren may khong co GPU.
 
-Yeu cau de bai: pytest tests/ phai pass.
-5 bat bien vat ly cua EWA projection + front-to-back alpha blending.
+Kiem 5 bat bien cua EWA projection va front-to-back alpha blending.
 """
 import os
 import sys
