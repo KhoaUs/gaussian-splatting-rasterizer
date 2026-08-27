@@ -128,7 +128,7 @@ def project_kernel(means, cov3d, factor, keep0, R, t,
     depths[i] = tz
 
 
-def project_v6(gs, cam, near=0.2):
+def project_v6(gs, cam, near=0.2, timings=None):
     """Chieu toan bo canh bang mot kernel, tra ve cac mang da loc va sort theo depth."""
     xp = gs.xp
     N = gs.n
@@ -144,6 +144,7 @@ def project_v6(gs, cam, near=0.2):
 
     threads = 256
     blocks = (N + threads - 1) // threads
+    ta = time.perf_counter()
     project_kernel[blocks, threads](
         gs.means, gs.cov3d, gs.factor, gs.keep0, d_R, d_t,
         np.float32(cam["fx"]), np.float32(cam["fy"]),
@@ -152,12 +153,22 @@ def project_v6(gs, cam, near=0.2):
         np.float32(near), np.float32(RMAX_FRAC * max(W, H)),
         means2d, conics, radii, depths)
     cuda.synchronize()
+    tb = time.perf_counter()
 
     order = xp.argsort(depths)
     n_ok = int((depths < FBIG).sum())
     idx = order[:n_ok]
-    return (means2d[idx], conics[idx], radii[idx],
-            gs.colors[idx], gs.opacities[idx])
+    out = (means2d[idx], conics[idx], radii[idx],
+           gs.colors[idx], gs.opacities[idx])
+    if HAS_CUPY:
+        cp.cuda.runtime.deviceSynchronize()
+    tc = time.perf_counter()
+
+    if timings is not None:
+        timings["project_kernel"] = tb - ta
+        timings["sort_gather"] = tc - tb
+        timings["n_drawn"] = n_ok
+    return out
 
 
 def render_gpu_v6(gs, cam, bg=(0.0, 0.0, 0.0), timings=None):
@@ -166,7 +177,7 @@ def render_gpu_v6(gs, cam, bg=(0.0, 0.0, 0.0), timings=None):
     W, H = cam["W"], cam["H"]
 
     t0 = time.perf_counter()
-    means2d, conics, radii, colors, opac = project_v6(gs, cam)
+    means2d, conics, radii, colors, opac = project_v6(gs, cam, timings=timings)
     if HAS_CUPY:
         cp.cuda.runtime.deviceSynchronize()
     t1 = time.perf_counter()
