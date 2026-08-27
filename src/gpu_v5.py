@@ -24,6 +24,10 @@ except ImportError:
 
 F32 = np.float32
 
+# Ty le nguong ban kinh so voi canh dai cua khung hinh. Dom nao co ban kinh 3 sigma
+# vuot nguong nay bi loai, xem chu thich trong project_gpu.
+RMAX_FRAC = 0.35
+
 
 def _quat_to_rotmat(q, xp):
     w, x, y, z = q[:, 0], q[:, 1], q[:, 2], q[:, 3]
@@ -96,10 +100,17 @@ def project_gpu(gs, cam, near=0.2):
 
     mid = F32(0.5) * (cov2d[:, 0, 0] + cov2d[:, 1, 1])
     lam1 = mid + xp.sqrt(xp.maximum(mid ** 2 - det_safe, F32(0.01)))
-    radii = xp.ceil(F32(3.0) * xp.sqrt(lam1)).astype(F32)
+    radii_full = xp.ceil(F32(3.0) * xp.sqrt(lam1)).astype(F32)
+
+    # det cua cov2d co the tran thanh vo cuc o float32 va van thoa det > 0, sinh ra
+    # vai dom ban kinh vo han phu kin khung hinh. Nguong duoi ap len ban kinh 3 sigma
+    # goc, dung nhu cach cpu_baseline va V1 toi V4 lam, de moi ban dung chung tap dom.
+    rmax = F32(RMAX_FRAC * max(W, H))
+    valid = valid & xp.isfinite(radii_full) & (radii_full > F32(0.0)) & (radii_full < rmax)
+
     # opacity-aware radius (nhu V4)
-    radii = xp.where(gs.factor >= F32(3.0), radii,
-                     xp.ceil(gs.factor * (radii / F32(3.0)))).astype(F32)
+    radii = xp.where(gs.factor >= F32(3.0), radii_full,
+                     xp.ceil(gs.factor * (radii_full / F32(3.0)))).astype(F32)
 
     on_screen = ((means2d[:, 0] + radii > 0) & (means2d[:, 0] - radii < W) &
                  (means2d[:, 1] + radii > 0) & (means2d[:, 1] - radii < H))

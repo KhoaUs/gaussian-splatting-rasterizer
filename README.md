@@ -66,7 +66,7 @@ Số của Kaggle nhích vài phần trăm giữa các lần chạy vì mỗi ph
 
 ```
 src/        scene.py (synthetic + .ply loader + camera), cpu_baseline.py (chuẩn đúng/chuẩn thời gian),
-            gpu_v1..v5.py (5 mức tối ưu - xem docs/DESIGN.md)
+            gpu_v1..v6.py (6 mức tối ưu - xem docs/DESIGN.md)
 tests/      test_correctness.py - 6 tests, chạy không cần GPU
 benchmarks/ run_gpu_benchmark.py (synthetic), run_real_scene.py (cảnh thật), measure_cpu_800.py
 notebooks/  kaggle_v1.ipynb - notebook tự chứa, Run All trên Kaggle (GPU T4, Internet ON)

@@ -3,7 +3,7 @@ numpy>=1.26,<3
 pillow>=10.0
 pytest>=8.0
 
-# GPU pipeline (V1-V5) - can may co CUDA:
+# GPU pipeline (V1-V6) - can may co CUDA:
 numba>=0.59
 # CuPy: chon dung ban theo CUDA toolkit cua may (Kaggle da co san):
 # cupy-cuda12x>=13.0
