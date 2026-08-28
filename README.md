@@ -4,7 +4,7 @@ CSC14116 - Applied Parallel Programming, Part 2 group project (Custom Topic).
 
 **Team:** LTSS - Võ Hùng Khoa (22127202), Chu Thúy Quỳnh (22127359), Nguyễn Đăng Nhân (22127302)
 
-**One line:** Tile-based 3DGS rasterizer viết từ đầu bằng Numba CUDA + CuPy - trên cảnh thật, thời gian render một khung giảm từ hàng chục giây (CPU 1 luồng) xuống vài chục mili giây (V5, full-GPU pipeline) trên Tesla T4 free-tier, PSNR so với CPU reference luôn vượt xa ngưỡng 40 dB.
+**One line:** Tile-based 3DGS rasterizer viết từ đầu bằng Numba CUDA + CuPy - trên cảnh thật 1,07 triệu Gaussian, thời gian render một khung giảm từ 37,7 s (CPU 1 luồng) xuống 35,9 ms (V6, full-GPU pipeline + fused projection kernel) trên Tesla T4 free-tier, tức nhanh hơn 1051 lần, PSNR so với CPU reference thấp nhất 100,8 dB.
 
 > **Điều kiện đo - đọc trước khi đối chiếu số.** Đồ án có hai cấu hình đo. Mọi con số trong cùng một bảng luôn thuộc cùng một cấu hình.
 >
@@ -45,22 +45,25 @@ PYTHONPATH=src python benchmarks/run_real_scene.py        # cảnh thật 742K G
 
 ## Kết quả - cấu hình B (Kaggle Tesla T4, `train` iteration_30000, 1.070.296 Gaussian, 800×445, pose `00151`)
 
-Đây là cấu hình dùng cho ba buổi báo cáo và cho notebook cuối kỳ. Số dưới đây lấy từ **Version 2 của notebook cuối kỳ, chạy 18/08/2026 trên Kaggle GPU T4 x2** (trọn lần chạy 218,7 s, Successfully ran). Cả sáu phiên bản đo trong cùng một lần chạy.
+Đây là cấu hình dùng cho ba buổi báo cáo và cho notebook cuối kỳ. Số dưới đây lấy từ **lần chạy 27/08/2026 trên Kaggle GPU T4 x2** (trọn lần chạy 207,8 s, Successfully ran, commit `3526010`). Cả bảy phiên bản đo trong cùng một lần chạy.
 
 | Version | E2E/frame | Kernel | PSNR vs CPU |
 |---------|-----------|--------|-------------|
-| CPU baseline | 37,38 s | 36,47 s | (chuẩn) |
-| V1 | 8,61 s | 7,43 s | 131,8 dB |
-| V2 | 1.965 ms | 209,3 ms | 131,8 dB |
-| V3 | 1.280 ms | 78,0 ms | 131,8 dB (bit-exact vs V2, PSNR vs V2 = inf) |
-| V4 | 1.191 ms | 46,1 ms | 105,6 dB |
-| V5 | **61,7 ms** (~16 fps) | 18,8 ms | 44,3 dB |
+| CPU baseline | 37,73 s | 36,86 s | (chuẩn) |
+| V1 | 8,49 s | 7,34 s | 131,8 dB |
+| V2 | 1,98 s | 197 ms | 131,8 dB |
+| V3 | 1,32 s | 78 ms | 131,8 dB (bit-exact vs V2, PSNR vs V2 = inf) |
+| V4 | 1,23 s | 46 ms | 105,6 dB |
+| V5 | 61 ms | 20 ms | 105,6 dB |
+| V6 | **35,9 ms** (~28 fps) | 18 ms | 100,8 dB |
 
-Scene upload lên GPU (một lần, không tính vào mỗi khung): 1,71 s. Demo orbit bằng V5: 101 frame 576x320, median 55,1 ms (~18 fps).
+Scene upload lên GPU (một lần, không tính vào mỗi khung): 1,74 s. Demo orbit bằng V6: 101 frame 576x320, median 31,2 ms (~32 fps).
 
-Trên cấu hình B, mốc 50 ms mỗi khung **chưa đạt** (61,7 ms, còn cách 11,7 ms); phần lớn nhất còn lại là khâu projection + sort trên GPU (27,8 ms, tức 45% thời gian mỗi khung). Đây là điểm bắt đầu cho bước tối ưu kế tiếp (gộp projection thành một kernel riêng).
+**Mục tiêu trong đề cương đã đạt cả ba tiêu chí:** tăng tốc >= 750 lần (đạt **1051 lần**), E2E < 50 ms (đạt **35,9 ms**), PSNR > 40 dB (thấp nhất **100,8 dB**).
 
-Số của Kaggle nhích vài phần trăm giữa các lần chạy vì mỗi phiên được cấp một máy khác nhau (lần đo trước cho CPU 45,69 s và V5 65,2 ms). Notebook cuối kỳ luôn in số của chính lần chạy hiện tại.
+Roofline thủ công: kernel chiếu đạt 49,5 GB/s tức 15% băng thông đỉnh, nằm ở vùng nghẽn băng thông; kernel trộn màu có cường độ tính toán cao nên nằm ở vùng nghẽn tốc độ tính và mới đạt 9% trần của vùng đó. Sau V6, phần lớn nhất của mỗi khung là kernel trộn màu với 18,0 ms, tức 52% thời gian.
+
+Số của Kaggle nhích vài phần trăm giữa các lần chạy vì mỗi phiên được cấp một máy khác nhau (các lần đo trước cho CPU 45,69 s rồi 37,38 s). Notebook cuối kỳ luôn in số của chính lần chạy hiện tại.
 
 ## Cấu trúc
 

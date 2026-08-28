@@ -1,4 +1,4 @@
-# Core (du de chay CPU baseline + tests - KHONG can GPU)
+# Core (du de chay CPU baseline + tests - khong can GPU)
 numpy>=1.26,<3
 pillow>=10.0
 pytest>=8.0

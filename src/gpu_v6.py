@@ -16,11 +16,10 @@ import time
 import numpy as np
 from numba import cuda
 
-from gpu_v4 import render_chunks_kernel, merge_chunks_kernel, CHUNK, TILE
-from gpu_v5 import GPUScene, _bin_and_chunk, RMAX_FRAC, HAS_CUPY, cp
+from gpu_v4 import render_chunks_kernel, merge_chunks_kernel, TILE
+from gpu_v5 import _bin_and_chunk, RMAX_FRAC, HAS_CUPY, cp
 
 F0 = np.float32(0.0)
-F1 = np.float32(1.0)
 F3 = np.float32(3.0)
 FHALF = np.float32(0.5)
 FLOWPASS = np.float32(0.3)      # loc thong thap cong vao duong cheo cov2d

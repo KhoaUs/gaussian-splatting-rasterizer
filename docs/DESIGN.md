@@ -120,9 +120,40 @@ mỗi frame, TOÀN BỘ trên GPU:
 - **Kết quả:** **E2E 41-42 ms (~24 fps)** - breakdown: project+sort ~20 ms, binning ~6.5 ms, kernel 12.3-13.3 ms, D2H 1.7 ms. E2E giảm ×19 so với V4.
 - **Câu hỏi mở (điều tra bằng controlled experiment trên Kaggle):** kernel V5 đo 12.9 ms vs V4 28.6 ms với cùng chunks - nghi clock/cache state hoặc khác biệt thứ tự sort (cp.argsort unstable). Cách điều tra: chạy cả 2 trong cùng phiên, đảo thứ tự launch.
 
+## V6 - Fused projection kernel (`gpu_v6.py`) - TỐI ƯU COMPUTE (4/4): KERNEL FUSION
+
+```
+V5: mang J (N,2,3) -> batched matmul J@R -> batched matmul JW@cov3d@JW^T -> stack
+    moi buoc ghi mot mang trung gian trieu phan tu roi buoc sau doc lai
+
+V6: 1 thread = 1 Gaussian, toan bo tinh trong thanh ghi
+    camera-space -> Jacobian -> cov2d -> low-pass -> inverse 2x2 -> radius
+    -> ghi thang means2d, conics, radii, depths
+```
+
+- **Van de:** sau V5, projection + sort la phan lon nhat cua moi frame. No da nam tren GPU
+  nhung viet bang chuoi phep CuPy: moi phep sinh mot mang trung gian, va hai batched matmul
+  lam viec tren ma tran 2x3 va 3x3 nen chi phi dieu phoi lon hon chinh phep tinh.
+- **Giai phap:** gop ca khau chieu vao mot kernel Numba. Gaussian bi cull duoc gan
+  `depth = FBIG` nen sau `argsort` chung don xuong cuoi va bi cat bang mot phep slice,
+  khong can buoc compaction rieng.
+- **Nguong chong suong** ap len ban kinh 3 sigma goc (truoc khi shrink theo opacity), giong
+  het cpu_baseline va V1-V5, de moi version dung chung mot tap Gaussian khi so PSNR.
+- **Kiem chung khong can GPU:** doi chieu voi `project_gpu` cua V5 duoi CUDASIM - radii
+  trung tung bit, means2d va conics lech ~2e-6 (lam tron float32).
+- **Ket qua (cau hinh B, T4):** projection kernel 1,8 ms; E2E 35,9 ms (~28 fps),
+  nhanh hon V5 1,7 lan va nhanh hon CPU 1051 lan. PSNR vs CPU 100,8 dB, vs V5 102,6 dB.
+- **Roofline:** kernel nay co arithmetic intensity 1,4 FLOP/byte nen nam han o vung
+  memory-bound, dat 49,5 GB/s tuc 15% peak cua T4. Phan con thieu nhieu kha nang do
+  `cov3d` luu dang (N,3,3): hai thread ke nhau doc hai dia chi cach nhau 36 byte nen
+  truy cap khong coalesced. Tach 6 phan tu doc lap thanh 6 mang rieng la buoc tiep theo.
+
 ## Tổng kết & chiến lược kiểm chứng
 
 Bảng dưới là **cấu hình A**. Bảng tương ứng của cấu hình B nằm trong README và trong notebook cuối kỳ.
+
+Bang duoi la cau hinh A va chi den V5. So cua V6 va bang day du cua cau hinh B nam trong README
+va trong notebook cuoi ky.
 
 | Version | Loại tối ưu | E2E/frame (cấu hình A) | PSNR vs CPU |
 |---------|-------------|---------------------------|-------------|
